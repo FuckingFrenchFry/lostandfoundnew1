@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Ankeny High School Lost & Found</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <div class="nav-logo">
+      <img src="images/logo.png" alt="Ankeny Hawks">
+      Ankeny High School Lost & Found
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="browse.html">Browse Items</a></li>
+      <li><a href="report.html">Report Item</a></li>
+      <li><a href="claim.html">Claim Item</a></li>
+      <li><a href="admin.html" class="active">Admin</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>Admin Panel</h1>
+      <p>Review, approve, and manage all items and claims.</p>
+    </div>
+  </div>
+
+  <div class="container section">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('items', event)">Items</button>
+      <button class="tab" onclick="switchTab('claims', event)">Claims</button>
+    </div>
+
+    <div id="tab-items">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Category</th><th>Location</th><th>Date Found</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="items-table-body">
+          <tr><td colspan="7">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="tab-claims" style="display:none;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Item</th><th>Claimant</th><th>Email</th><th>Student ID</th><th>Description</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="claims-table-body">
+          <tr><td colspan="8">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 Ankeny High School Lost & Found</p>
+  </footer>
+
+  <script>
+    loadItems();
+    loadClaims();
+
+    function switchTab(tab, event) {
+      document.getElementById('tab-items').style.display  = tab === 'items'  ? 'block' : 'none';
+      document.getElementById('tab-claims').style.display = tab === 'claims' ? 'block' : 'none';
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    function loadItems() {
+      fetch('/api/admin/items')
+        .then(res => res.json())
+        .then(items => {
+          const tbody = document.getElementById('items-table-body');
+          if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="7">No items yet.</td></tr>'; return; }
+          tbody.innerHTML = items.map(item => `
+            <tr>
+              <td>${item.id}</td>
+              <td>${item.name}</td>
+              <td>${item.category}</td>
+              <td>${item.location_found}</td>
+              <td>${item.date_found}</td>
+              <td><span class="status status-${item.status}">${item.status}</span></td>
+              <td class="actions">
+                ${item.status !== 'approved' ? `<button class="btn btn-sm btn-primary" onclick="updateItem(${item.id},'approved')">Approve</button>` : ''}
+                ${item.status !== 'rejected' ? `<button class="btn btn-sm btn-outline" onclick="updateItem(${item.id},'rejected')">Reject</button>` : ''}
+                <button class="btn btn-sm btn-danger" onclick="deleteItem(${item.id})">Delete</button>
+              </td>
+            </tr>
+          `).join('');
+        });
+    }
+
+    function loadClaims() {
+      fetch('/api/admin/claims')
+        .then(res => res.json())
+        .then(claims => {
+          const tbody = document.getElementById('claims-table-body');
+          if (claims.length === 0) { tbody.innerHTML = '<tr><td colspan="8">No claims yet.</td></tr>'; return; }
+          tbody.innerHTML = claims.map(claim => `
+            <tr>
+              <td>${claim.id}</td>
+              <td>${claim.item_name}</td>
+              <td>${claim.claimant_name}</td>
+              <td>${claim.claimant_email}</td>
+              <td>${claim.claimant_id}</td>
+              <td>${claim.description}</td>
+              <td><span class="status status-${claim.status}">${claim.status}</span></td>
+              <td class="actions">
+                ${claim.status !== 'approved' ? `<button class="btn btn-sm btn-primary" onclick="updateClaim(${claim.id},'approved')">Approve</button>` : ''}
+                ${claim.status !== 'rejected' ? `<button class="btn btn-sm btn-outline" onclick="updateClaim(${claim.id},'rejected')">Reject</button>` : ''}
+              </td>
+            </tr>
+          `).join('');
+        });
+    }
+
+    function updateItem(id, status) {
+      fetch(`/api/admin/items/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
+        .then(() => loadItems());
+    }
+
+    function updateClaim(id, status) {
+      fetch(`/api/admin/claims/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
+        .then(() => loadClaims());
+    }
+
+    function deleteItem(id) {
+      if (!confirm('Are you sure?')) return;
+      fetch(`/api/admin/items/${id}`, { method: 'DELETE' }).then(() => loadItems());
+    }
+  </script>
+
+</body>
+</html>

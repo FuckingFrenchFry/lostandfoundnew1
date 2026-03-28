@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Items - Ankeny High School Lost & Found</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav>
+    <div class="nav-logo">
+      <img src="images/logo.png" alt="Ankeny Hawks">
+      Ankeny High School Lost & Found
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="browse.html" class="active">Browse Items</a></li>
+      <li><a href="report.html">Report Item</a></li>
+      <li><a href="claim.html">Claim Item</a></li>
+      <li><a href="admin.html">Admin</a></li>
+    </ul>
+  </nav>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>Browse Lost Items</h1>
+      <p>Search through all found items below.</p>
+    </div>
+  </div>
+
+  <div class="container section">
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="Search by name, description, or location...">
+      <select id="category-filter">
+        <option value="all">All Categories</option>
+        <option value="electronics">Electronics</option>
+        <option value="clothing">Clothing</option>
+        <option value="books">Books</option>
+        <option value="jewelry">Jewelry</option>
+        <option value="bags">Bags</option>
+        <option value="other">Other</option>
+      </select>
+      <button class="btn btn-primary" onclick="searchItems()">Search</button>
+    </div>
+    <div id="items-grid" class="items-grid">
+      <p>Loading items...</p>
+    </div>
+  </div>
+
+  <footer>
+    <p>&copy; 2026 Ankeny High School Lost & Found</p>
+  </footer>
+
+  <script>
+    loadItems();
+
+    function loadItems() {
+      fetch('/api/items')
+        .then(res => res.json())
+        .then(items => renderItems(items));
+    }
+
+    function searchItems() {
+      const q = document.getElementById('search-input').value;
+      const category = document.getElementById('category-filter').value;
+      fetch(`/api/items?q=${q}&category=${category}`)
+        .then(res => res.json())
+        .then(items => renderItems(items));
+    }
+
+    function renderItems(items) {
+      const grid = document.getElementById('items-grid');
+      if (items.length === 0) {
+        grid.innerHTML = '<p>No items found.</p>';
+        return;
+      }
+      grid.innerHTML = items.map(item => `
+        <div class="item-card">
+          ${item.photo ? `<img src="${item.photo}" alt="${item.name}">` : `<div class="no-photo">No Photo</div>`}
+          <div class="item-card-body">
+            <span class="item-category">${item.category}</span>
+            <h3>${item.name}</h3>
+            <p>${item.description}</p>
+            <p class="item-meta">📍 ${item.location_found}</p>
+            <p class="item-meta">📅 ${item.date_found}</p>
+            <a href="claim.html?id=${item.id}" class="btn btn-primary btn-sm">Claim This Item</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('search-input').addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') searchItems();
+    });
+  </script>
+
+</body>
+</html>
